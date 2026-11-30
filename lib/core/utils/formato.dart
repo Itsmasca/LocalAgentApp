@@ -4,6 +4,12 @@ String formatearFecha(DateTime f) {
   return '${dos(f.day)}/${dos(f.month)}/${f.year} ${dos(f.hour)}:${dos(f.minute)}';
 }
 
+/// Solo la fecha, dd/mm/aaaa (próxima visita, spec 006).
+String formatearSoloFecha(DateTime f) {
+  String dos(int n) => n.toString().padLeft(2, '0');
+  return '${dos(f.day)}/${dos(f.month)}/${f.year}';
+}
+
 String formatearCoordenadas(double lat, double lng) =>
     '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}';
 

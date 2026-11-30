@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/utils/formato.dart';
+import '../../domain/entities/constancia_reporte.dart';
 import '../../domain/entities/paquete_evidencia.dart';
 import '../../domain/entities/responsable.dart';
 import '../../domain/repositories/ajustes_repository.dart';
@@ -42,6 +44,10 @@ class _CompartirScreenState extends State<CompartirScreen> {
   final _clienteNombre = TextEditingController();
   final _clienteDireccion = TextEditingController();
 
+  // Datos del trabajo (spec 006, D-041).
+  DateTime? _proximaVisita;
+  final _garantia = TextEditingController();
+
   Future<ResumenEvidencia>? _resumen;
   bool _generando = false;
   double _progreso = 0;
@@ -68,6 +74,10 @@ class _CompartirScreenState extends State<CompartirScreen> {
                 direccion: _clienteDireccion.text)
             : null,
         sinDestinatario: !_esReporte,
+        proximaVisita: _esReporte ? _proximaVisita : null,
+        // Solo dígitos (FR-010); vacío = sin garantía indicada.
+        garantiaDias: _esReporte ? int.tryParse(_garantia.text) : null,
+        sinDatosTrabajo: !_esReporte,
         generadoEn: DateTime.now(),
       );
 
@@ -87,6 +97,7 @@ class _CompartirScreenState extends State<CompartirScreen> {
   void dispose() {
     _clienteNombre.dispose();
     _clienteDireccion.dispose();
+    _garantia.dispose();
     super.dispose();
   }
 
@@ -106,6 +117,33 @@ class _CompartirScreenState extends State<CompartirScreen> {
     if (r != null && mounted) setState(() => _responsable = r);
   }
 
+  /// Calendario de mañana a dos años (FR-010, RN-10).
+  Future<void> _elegirProximaVisita() async {
+    final hoy = DateTime.now();
+    final primera = DateTime(hoy.year, hoy.month, hoy.day + 1);
+    final ultima = DateTime(hoy.year + 2, hoy.month, hoy.day);
+    final sugerida = DateTime(hoy.year, hoy.month + 6, hoy.day);
+    final elegida = await showDatePicker(
+      context: context,
+      firstDate: primera,
+      lastDate: ultima,
+      initialDate: _proximaVisita ?? sugerida,
+      helpText: 'Próxima visita sugerida',
+      cancelText: 'Cancelar',
+      confirmText: 'Listo',
+    );
+    if (elegida != null && mounted) setState(() => _proximaVisita = elegida);
+  }
+
+  /// Mensaje según qué pasó con la constancia (spec 006, US1).
+  String _mensajeEnviado(EstadoRegistro? registro) => switch (registro) {
+        EstadoRegistro.registrada =>
+          'Evidencia compartida · constancia registrada',
+        EstadoRegistro.pendiente =>
+          'Evidencia compartida. La constancia se registrará cuando haya conexión.',
+        null => 'Evidencia compartida',
+      };
+
   Future<void> _enviar() async {
     setState(() {
       _generando = true;
@@ -122,7 +160,7 @@ class _CompartirScreenState extends State<CompartirScreen> {
       switch (envio.resultado) {
         case ResultadoCompartir.enviado:
           ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Evidencia compartida')));
+              SnackBar(content: Text(_mensajeEnviado(envio.registro))));
           Navigator.pop(context, true);
         case ResultadoCompartir.cancelado:
           break; // sin mensaje; se conserva la selección
@@ -315,6 +353,39 @@ class _CompartirScreenState extends State<CompartirScreen> {
           decoration: const InputDecoration(labelText: 'Dirección'),
         ),
         const SizedBox(height: 8),
+        Text('Datos del trabajo (opcional)', style: estilos.titleSmall),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          minTileHeight: 48,
+          leading: const Icon(Icons.event_outlined),
+          title: const Text('Próxima visita sugerida'),
+          subtitle: Text(_proximaVisita == null
+              ? 'Sin fecha'
+              : formatearSoloFecha(_proximaVisita!)),
+          onTap: _generando ? null : _elegirProximaVisita,
+          trailing: _proximaVisita == null
+              ? const Icon(Icons.calendar_month)
+              : IconButton(
+                  tooltip: 'Quitar fecha',
+                  icon: const Icon(Icons.clear),
+                  onPressed: _generando
+                      ? null
+                      : () => setState(() => _proximaVisita = null),
+                ),
+        ),
+        TextField(
+          controller: _garantia,
+          enabled: !_generando,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          maxLength: 4,
+          decoration: const InputDecoration(
+            labelText: 'Garantía',
+            suffixText: 'días',
+            helperText: '0 = sin garantía · máximo ${PaqueteEvidencia.maxGarantiaDias}',
+          ),
+        ),
+        const SizedBox(height: 8),
         ListTile(
           contentPadding: EdgeInsets.zero,
           minTileHeight: 48,
@@ -352,6 +423,24 @@ class _CompartirScreenState extends State<CompartirScreen> {
             Text('${r.entradas} ${r.entradas == 1 ? 'entrada' : 'entradas'} · '
                 '${r.fotos} ${r.fotos == 1 ? 'foto' : 'fotos'} · '
                 '${r.incluyeCoordenadas ? 'con' : 'sin'} coordenadas'),
+            // FR-012: el técnico sabe qué sale hacia el servidor.
+            if (_esReporte)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(children: [
+                  const Icon(Icons.cloud_upload_outlined, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Al enviarlo se registrará una constancia en el servidor: '
+                      'folio, código, lugar, fecha y conteos'
+                      '${r.incluyeCoordenadas ? ', con coordenadas' : ''}. '
+                      'Sin fotos ni notas.',
+                      style: estilos.bodySmall,
+                    ),
+                  ),
+                ]),
+              ),
             if (faltan > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

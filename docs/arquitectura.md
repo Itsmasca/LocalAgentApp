@@ -112,3 +112,81 @@ sequenceDiagram
 - **L** — cualquier implementación de `LocationService` (real o falsa para pruebas) funciona igual en la pantalla.
 - **I** — un servicio por gadget, en lugar de una interfaz "Dispositivo" gigante.
 - **D** — dominio y UI dependen de interfaces; solo `AppContainer` conoce las clases concretas, y las pantallas reciben dependencias por constructor.
+
+## Vista de implementación (spec 006 · proyecto final)
+
+Qué se ejecuta dónde y cómo se comunican las piezas. Los registros (fotos, notas,
+coordenadas) se quedan en el teléfono; al servidor solo llega la constancia de los
+reportes enviados (D-033).
+
+```mermaid
+flowchart LR
+    subgraph Tel["📱 Teléfono Android · app Flutter (bitacora_campo)"]
+        direction TB
+        UI["presentation/<br/>pantallas y widgets"]
+        DOM["domain/<br/>entidades · casos de uso · interfaces"]
+        DATA["data/<br/>repositorios SQLite · servicios"]
+        UI --> DOM
+        DATA -. implementa .-> DOM
+        SQL[("SQLite<br/>bitacora_campo.db<br/>ubicaciones · entradas · fotos ·<br/>observaciones · ajustes · reportes_emitidos")]
+        FS[["Carpeta privada<br/>fotos · PDF temporales"]]
+        HW{{"Gadgets<br/>GPS · cámara · micrófono"}}
+        DATA --> SQL
+        DATA --> FS
+        DATA --> HW
+    end
+
+    subgraph Srv["🖥️ Servidor · Docker Compose"]
+        direction TB
+        subgraph Api["contenedor api · NestJS 11 (:3000)"]
+            CTRL["ReportesController<br/>VerificacionController"]
+            SVC["ReportesService<br/>RN-10 · RN-13"]
+            REPO["ReportesRepository<br/>SQL parametrizado (pg)"]
+            CTRL --> SVC --> REPO
+        end
+        PG[("contenedor db · PostgreSQL 16<br/>tecnicos · reportes")]
+        REPO -->|TCP 5432| PG
+    end
+
+    DATA -->|"HTTP/JSON<br/>POST /api/reportes<br/>GET /api/tecnicos/:id/reportes"| CTRL
+    Cliente["🌐 Navegador del cliente"] -->|"GET /verificar/:codigo"| CTRL
+    DATA -. "solo al compartir:<br/>PDF o mensaje" .-> Apps["Apps del sistema<br/>WhatsApp · correo"]
+```
+
+| Artefacto | Tecnología | Dónde |
+|---|---|---|
+| App móvil | Flutter / Dart 3, sqflite, http | `lib/` |
+| Base local | SQLite (esquema v5) | `lib/data/db/app_database.dart` |
+| Servicio web | NestJS 11 (TypeScript) | `api/src/` |
+| Base del servidor | PostgreSQL 16 | `api/db/01_esquema.sql` |
+| Orquestación | Docker Compose | `api/docker-compose.yml` |
+
+### Flujo — enviar un reporte y registrar su constancia
+
+```mermaid
+sequenceDiagram
+    actor T as Técnico
+    participant UI as CompartirScreen
+    participant C as CompartirEvidencia
+    participant R as RegistrarReporte
+    participant L as SQLite (reportes_emitidos)
+    participant API as API NestJS
+    participant PG as PostgreSQL
+
+    T->>UI: Próxima visita, garantía → Enviar
+    UI->>C: call(paquete)
+    C->>C: validarDatosReporte (RN-10, RN-11)
+    C->>C: folio + código de verificación
+    C->>UI: PDF → menú de compartir
+    alt Enviado
+        C->>R: constancia (solo datos de portada)
+        R->>L: INSERT (pendiente)
+        R->>API: POST /api/reportes
+        API->>PG: INSERT tecnicos / reportes (transacción)
+        alt Respuesta 200/201
+            R->>L: UPDATE registrado = 1
+        else Sin conexión
+            Note over R,L: queda pendiente; se reintenta en "Reportes emitidos"
+        end
+    end
+```

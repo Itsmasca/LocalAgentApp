@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../core/config/api_config.dart';
+import '../domain/entities/constancia_reporte.dart';
 import '../domain/entities/entrada.dart';
 import '../domain/entities/paquete_evidencia.dart';
 import '../domain/entities/ubicacion.dart';
 import '../presentation/screens/compartir_screen.dart';
+import '../presentation/screens/detalle_reporte_screen.dart';
 import '../presentation/screens/nueva_entrada_screen.dart';
+import '../presentation/screens/reportes_emitidos_screen.dart';
 import '../presentation/screens/ubicacion_detail_screen.dart';
 import '../presentation/screens/ubicaciones_list_screen.dart';
 import '../presentation/screens/visor_fotos_screen.dart';
@@ -17,6 +21,8 @@ abstract final class AppRoutes {
   static const nuevaEntrada = '/nueva-entrada'; // argumento: Ubicacion? (opcional)
   static const compartir = '/compartir';      // argumento: PaqueteEvidencia
   static const fotos = '/fotos';              // argumento: VisorFotosArgs
+  static const reportes = '/reportes';        // spec 006
+  static const detalleReporte = '/reportes/detalle'; // argumento: ConstanciaReporte
 }
 
 /// Construye cada pantalla inyectándole solo las dependencias que necesita.
@@ -82,6 +88,23 @@ class AppRouter {
             compartirEvidencia: _c.compartirEvidencia,
             ajustes: _c.ajustes,
             compartir: _c.compartir,
+          ),
+        );
+
+      case AppRoutes.reportes:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) =>
+              ReportesEmitidosScreen(consultar: _c.consultarReportes),
+        );
+
+      case AppRoutes.detalleReporte:
+        final reporte = settings.arguments as ConstanciaReporte;
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => DetalleReporteScreen(
+            reporte: reporte,
+            urlVerificacion: ApiConfig.urlVerificacion,
           ),
         );
 

@@ -12,15 +12,18 @@ import 'package:sqflite/sqflite.dart';
 ///   de coordenadas y el folio de los reportes (spec 003, D-019).
 /// - 4: tabla `observaciones`, notas breves ligadas a una entrada
 ///   (spec 004, D-024).
+/// - 5: tabla `reportes_emitidos`, constancias de los reportes enviados y
+///   cola de las que faltan por registrar en el servidor (spec 006, D-037).
 class AppDatabase {
   static const _nombreArchivo = 'bitacora_campo.db';
-  static const _version = 4;
+  static const _version = 5;
 
   static const tablaUbicaciones = 'ubicaciones';
   static const tablaEntradas = 'entradas';
   static const tablaFotos = 'fotos';
   static const tablaAjustes = 'ajustes';
   static const tablaObservaciones = 'observaciones';
+  static const tablaReportes = 'reportes_emitidos';
 
   Database? _db;
 
@@ -66,6 +69,7 @@ class AppDatabase {
     await _crearTablaFotos(db);
     await _crearTablaAjustes(db);
     await _crearTablaObservaciones(db);
+    await _crearTablaReportes(db);
   }
 
   Future<void> _migrar(Database db, int deVersion, int aVersion) async {
@@ -85,6 +89,31 @@ class AppDatabase {
       // Las entradas existentes simplemente no tienen observaciones.
       await _crearTablaObservaciones(db);
     }
+    if (deVersion < 5) {
+      await _crearTablaReportes(db);
+    }
+  }
+
+  Future<void> _crearTablaReportes(DatabaseExecutor db) async {
+    // Sin FK a ubicaciones: la constancia es un registro de lo que se
+    // entregó y sobrevive aunque el lugar se borre después.
+    await db.execute('''
+      CREATE TABLE $tablaReportes (
+        codigo          TEXT    PRIMARY KEY,
+        folio           TEXT    NOT NULL,
+        emitido_en      TEXT    NOT NULL,
+        lugar           TEXT    NOT NULL,
+        entradas        INTEGER NOT NULL,
+        fotos           INTEGER NOT NULL,
+        latitud         REAL,
+        longitud        REAL,
+        proxima_visita  TEXT,
+        garantia_dias   INTEGER,
+        registrado      INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_reportes_registrado '
+        'ON $tablaReportes(registrado, emitido_en)');
   }
 
   Future<void> _crearTablaObservaciones(DatabaseExecutor db) async {

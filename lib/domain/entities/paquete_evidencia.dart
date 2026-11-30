@@ -1,3 +1,4 @@
+import '../../core/errors/app_exception.dart';
 import 'entrada.dart';
 import 'responsable.dart';
 import 'ubicacion.dart';
@@ -47,6 +48,14 @@ class PaqueteEvidencia {
   final Destinatario? destinatario;
   final DateTime generadoEn;
 
+  /// Próxima visita sugerida; solo reporte formal (spec 006, D-041).
+  final DateTime? proximaVisita;
+
+  /// Días de garantía del trabajo; solo reporte formal (spec 006, D-041).
+  final int? garantiaDias;
+
+  static const maxGarantiaDias = 3650;
+
   const PaqueteEvidencia({
     required this.ubicacion,
     required this.entradas,
@@ -55,7 +64,28 @@ class PaqueteEvidencia {
     this.responsable,
     this.destinatario,
     required this.generadoEn,
+    this.proximaVisita,
+    this.garantiaDias,
   });
+
+  /// Reglas de los datos del trabajo (RN-10, RN-11). Lanza [AppException].
+  void validarDatosReporte() {
+    final g = garantiaDias;
+    if (g != null && (g < 0 || g > maxGarantiaDias)) {
+      throw const AppException(
+          'La garantía puede ser de máximo $maxGarantiaDias días.');
+    }
+    final v = proximaVisita;
+    if (v != null) {
+      final dia = DateTime(v.year, v.month, v.day);
+      final emision =
+          DateTime(generadoEn.year, generadoEn.month, generadoEn.day);
+      if (!dia.isAfter(emision)) {
+        throw const AppException(
+            'La próxima visita debe ser posterior a la fecha del reporte.');
+      }
+    }
+  }
 
   int get totalFotos => entradas.fold(0, (s, e) => s + e.fotos.length);
 
@@ -74,6 +104,9 @@ class PaqueteEvidencia {
     Destinatario? destinatario,
     bool sinDestinatario = false,
     DateTime? generadoEn,
+    DateTime? proximaVisita,
+    int? garantiaDias,
+    bool sinDatosTrabajo = false,
   }) =>
       PaqueteEvidencia(
         ubicacion: ubicacion,
@@ -84,6 +117,10 @@ class PaqueteEvidencia {
         destinatario:
             sinDestinatario ? null : (destinatario ?? this.destinatario),
         generadoEn: generadoEn ?? this.generadoEn,
+        proximaVisita:
+            sinDatosTrabajo ? null : (proximaVisita ?? this.proximaVisita),
+        garantiaDias:
+            sinDatosTrabajo ? null : (garantiaDias ?? this.garantiaDias),
       );
 }
 

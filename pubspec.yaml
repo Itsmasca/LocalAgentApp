@@ -25,6 +25,8 @@ dependencies:
   pdf: ^3.13.1                    # reporte formal (D-015)
   share_plus: ^13.3.1             # menú de compartir del sistema (D-016)
   flutter_image_compress: ^2.5.1  # reducir fotos del reporte (D-017)
+  # Servicio web de constancias (spec 006)
+  http: ^1.2.2                    # cliente HTTP (D-038)
 
 dev_dependencies:
   flutter_test:

@@ -1,3 +1,5 @@
+import '../entities/constancia_reporte.dart';
+
 /// Qué pasó con el menú de compartir del sistema.
 enum ResultadoCompartir {
   /// El usuario eligió una app destino.
@@ -26,6 +28,11 @@ abstract interface class CompartirService {
   Future<String> guardarEnDispositivo(String ruta);
 }
 
-/// Resultado de un envío: qué pasó con el menú y, si se generó un
-/// archivo, dónde quedó.
-typedef EnvioEvidencia = ({ResultadoCompartir resultado, String? archivo});
+/// Resultado de un envío: qué pasó con el menú, si se generó un archivo
+/// dónde quedó y, si fue un reporte formal enviado, qué pasó con su
+/// constancia (spec 006; `null` en los demás casos).
+typedef EnvioEvidencia = ({
+  ResultadoCompartir resultado,
+  String? archivo,
+  EstadoRegistro? registro,
+});

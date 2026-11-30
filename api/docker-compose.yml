@@ -1,0 +1,32 @@
+# Levanta la base de datos y la API:   docker compose up -d --build
+# La primera vez, Postgres ejecuta db/01_esquema.sql automáticamente.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: bitacora
+      POSTGRES_PASSWORD: bitacora
+      POSTGRES_DB: bitacora
+    ports:
+      - "5432:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./db/01_esquema.sql:/docker-entrypoint-initdb.d/01_esquema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bitacora -d bitacora"]
+      interval: 3s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      PUERTO: 3000
+      DATABASE_URL: postgres://bitacora:bitacora@db:5432/bitacora
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  datos:

@@ -20,7 +20,15 @@ import 'carpeta_compartir.dart';
 /// 1. Reduce cada foto con compresión nativa (D-017).
 /// 2. Arma el documento en otro isolate para no congelar la interfaz (D-022).
 /// 3. Lo escribe en la carpeta temporal de compartir.
+///
+/// El pie lleva el código de verificación y, si se conoce, la dirección
+/// donde el cliente puede comprobarlo (spec 006, D-034).
 class PdfGeneradorReporte implements GeneradorReporte {
+  /// Por ejemplo `https://api.midominio.com/verificar`; `null` = solo el código.
+  final String? urlVerificacion;
+
+  PdfGeneradorReporte({this.urlVerificacion});
+
   /// El compresor escala por el lado corto: 960 px en una foto 4:3 deja el
   /// lado largo en 1280 px (D-017).
   static const _ladoCorto = 960;
@@ -33,7 +41,8 @@ class PdfGeneradorReporte implements GeneradorReporte {
   @override
   Future<ReporteGenerado> generar(
     PaqueteEvidencia paquete,
-    String folio, {
+    String folio,
+    String codigo, {
     void Function(double progreso)? onProgreso,
   }) async {
     try {
@@ -57,7 +66,8 @@ class PdfGeneradorReporte implements GeneradorReporte {
         fotos.add(deEntrada);
       }
 
-      final datos = _DatosReporte.de(paquete, folio, fotos);
+      final datos = _DatosReporte.de(paquete, folio, codigo,
+          urlVerificacion == null ? null : '$urlVerificacion/$codigo', fotos);
       final pdf = await Isolate.run(() => _armar(datos, fuentes));
       onProgreso?.call(0.95);
 
@@ -68,7 +78,10 @@ class PdfGeneradorReporte implements GeneradorReporte {
       onProgreso?.call(1);
 
       return ReporteGenerado(
-          folio: folio, rutaArchivo: archivo.path, fotosOmitidas: omitidas);
+          folio: folio,
+          codigo: codigo,
+          rutaArchivo: archivo.path,
+          fotosOmitidas: omitidas);
     } on AppException {
       rethrow;
     } on FileSystemException catch (e) {
@@ -151,6 +164,10 @@ class _EntradaReporte {
 
 class _DatosReporte {
   final String folio;
+  final String codigo;
+  final String? verificacion;
+  final String? proximaVisita;
+  final String? garantia;
   final String generado;
   final String lugar;
   final String? coordenadas;
@@ -163,6 +180,10 @@ class _DatosReporte {
 
   const _DatosReporte({
     required this.folio,
+    required this.codigo,
+    required this.verificacion,
+    required this.proximaVisita,
+    required this.garantia,
     required this.generado,
     required this.lugar,
     required this.coordenadas,
@@ -174,8 +195,8 @@ class _DatosReporte {
     required this.entradas,
   });
 
-  factory _DatosReporte.de(
-      PaqueteEvidencia p, String folio, List<List<Uint8List?>> fotos) {
+  factory _DatosReporte.de(PaqueteEvidencia p, String folio, String codigo,
+      String? verificacion, List<List<Uint8List?>> fotos) {
     final u = p.ubicacion;
     final r = p.responsable;
     final d = p.destinatario;
@@ -186,8 +207,18 @@ class _DatosReporte {
 
     final n = p.entradas.length;
     final f = p.totalFotos;
+    final g = p.garantiaDias;
     return _DatosReporte(
       folio: folio,
+      codigo: codigo,
+      verificacion: verificacion,
+      proximaVisita:
+          p.proximaVisita == null ? null : formatearSoloFecha(p.proximaVisita!),
+      garantia: g == null
+          ? null
+          : g == 0
+              ? 'Sin garantía'
+              : '$g ${g == 1 ? 'día' : 'días'}',
       generado: formatearFecha(p.generadoEn),
       lugar: u.nombre,
       // Sin coordenadas: ni coordenadas ni enlace (SC-007).
@@ -237,11 +268,20 @@ Future<Uint8List> _armar(_DatosReporte d, _Fuentes f) async {
     footer: (ctx) => pw.Container(
       alignment: pw.Alignment.center,
       margin: const pw.EdgeInsets.only(top: 12),
-      child: pw.Text(
-        'Generado con Bitácora de Campo el ${d.generado} · Folio ${d.folio} · '
-        'Página ${ctx.pageNumber} de ${ctx.pagesCount}',
-        style: const pw.TextStyle(fontSize: 8, color: _gris),
-      ),
+      child: pw.Column(children: [
+        pw.Text(
+          'Generado con Bitácora de Campo el ${d.generado} · Folio ${d.folio} · '
+          'Página ${ctx.pageNumber} de ${ctx.pagesCount}',
+          style: const pw.TextStyle(fontSize: 8, color: _gris),
+        ),
+        // Código de verificación (spec 006, D-034).
+        pw.Text(
+          d.verificacion == null
+              ? 'Código de verificación: ${d.codigo}'
+              : 'Código de verificación: ${d.codigo} · Verifica en ${d.verificacion}',
+          style: const pw.TextStyle(fontSize: 8, color: _gris),
+        ),
+      ]),
     ),
     build: (ctx) => [
       ..._encabezado(d),
@@ -311,6 +351,9 @@ List<pw.Widget> _encabezado(_DatosReporte d) {
       ),
     fila('Periodo:', pw.Text(d.periodo)),
     fila('Contenido:', pw.Text(d.contenido)),
+    if (d.proximaVisita != null)
+      fila('Próx. visita:', pw.Text(d.proximaVisita!)),
+    if (d.garantia != null) fila('Garantía:', pw.Text(d.garantia!)),
     if (d.responsable != null) fila('Responsable:', pw.Text(d.responsable!)),
     if (d.cliente != null) fila('Cliente:', pw.Text(d.cliente!)),
   ];

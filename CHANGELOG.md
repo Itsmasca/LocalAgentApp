@@ -5,6 +5,14 @@ están en su `research.md`. Formato basado en [Keep a Changelog](https://keepach
 
 ## [Sin publicar]
 
+### Agregado — spec [006-registro-reportes](specs/006-registro-reportes/spec.md)
+- Servicio web `api/` (NestJS 11 + PostgreSQL 16, Docker Compose) que registra la **constancia** de cada reporte formal enviado: folio, código, fecha, lugar y conteos. Fotos, notas y datos del cliente no salen del teléfono (D-033).
+- Código de verificación `XXXX-XXXX` en el pie del PDF y verificación pública en `/verificar/:codigo` (D-034).
+- Pantalla "Reportes emitidos" (menú lateral) que consulta el servidor, y detalle de cada reporte; sin conexión muestra lo guardado en el teléfono (FR-009).
+- Tabla `reportes_emitidos` (esquema v5) como cola de constancias pendientes (D-037).
+- En el reporte formal: próxima visita sugerida (selector de fecha) y garantía en días (campo numérico) (D-041).
+- Paquete `http` aprobado (D-038). Decisiones D-033 a D-041 en [research.md](specs/006-registro-reportes/research.md).
+
 ### Agregado — spec [004-bitacora-tipo-chat](specs/004-bitacora-tipo-chat/spec.md)
 - El detalle de cada lugar es una conversación: cada entrada es un mensaje destacado con mosaico de fotos y visor a pantalla completa; debajo van sus observaciones como burbujas simples.
 - Barra fija para escribir o dictar observaciones y botón "Nueva visita" que abre el formulario de entrada.

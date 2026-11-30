@@ -57,6 +57,17 @@ class AppDrawer extends StatelessWidget {
               }
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('Reportes emitidos'),
+            selected: rutaActual == AppRoutes.reportes,
+            onTap: () {
+              Navigator.pop(context);
+              if (rutaActual != AppRoutes.reportes) {
+                Navigator.pushNamed(context, AppRoutes.reportes);
+              }
+            },
+          ),
           const Divider(),
           const AboutListTile(
             icon: Icon(Icons.info_outline),
@@ -64,7 +75,9 @@ class AppDrawer extends StatelessWidget {
             applicationVersion: '1.0.0',
             aboutBoxChildren: [
               Text('Historial de trabajo organizado por ubicación. '
-                  'Todos los datos se guardan solo en este dispositivo.'),
+                  'Tus fotos y notas se guardan solo en este dispositivo; de '
+                  'cada reporte formal que envías se registra en el servidor '
+                  'una constancia (folio, código, lugar y conteos).'),
             ],
           ),
         ],

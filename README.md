@@ -98,6 +98,35 @@ lib/
 | GPS | `GeolocatorLocationService` al abrir el formulario |
 | Mapa interactivo + Google Maps | `flutter_map` en detalle + botón en AppBar |
 
+## Cobertura de requisitos del Proyecto Final
+
+| Requisito | Dónde |
+|---|---|
+| Imágenes | Fotos de cada entrada, portada con Hero, visor a pantalla completa |
+| Listas con desplazamiento | `ListView` de ubicaciones, conversación del lugar, "Reportes emitidos"; mosaico de fotos |
+| Navegación entre pantallas | `app/routes.dart` (rutas con nombre) y menú lateral |
+| Información entre pantallas | Argumentos de ruta: `Ubicacion`, `PaqueteEvidencia`, `ConstanciaReporte`; resultados de `pop` |
+| Formularios: texto | Nueva entrada, observaciones, datos del cliente y del responsable |
+| Formularios: numérico | Garantía en días (`TextInputType.number` + `digitsOnly`) en `compartir_screen.dart` |
+| Formularios: lógico | `SwitchListTile` de coordenadas, `CheckboxListTile` de entradas en compartir |
+| Formularios: fecha | Próxima visita con `showDatePicker` en `compartir_screen.dart` |
+| Gadgets (≥ 2) | GPS (`geolocator`), cámara (`image_picker`) y micrófono (`speech_to_text`) |
+| Almacenamiento: ≥ 3 entidades | SQLite: `ubicaciones`, `entradas`, `fotos`, `observaciones`, `ajustes`, `reportes_emitidos` |
+| Servicio web → base de datos | `POST /api/reportes` (NestJS) → PostgreSQL; cliente en `data/services/http_registro_reportes_api.dart` |
+| Consulta vía servicio web | `GET /api/tecnicos/:id/reportes` → pantalla "Reportes emitidos" |
+| Script de base de datos | `api/db/01_esquema.sql` |
+| Vista de implementación | `docs/arquitectura.md` |
+
+### Levantar el servidor para la demo
+
+```bash
+cd api && docker compose up -d --build   # API en :3000 + PostgreSQL
+flutter pub get && flutter run           # el emulador usa http://10.0.2.2:3000
+# teléfono físico: flutter run --dart-define=API_URL=http://<IP-de-tu-PC>:3000
+```
+
+Detalles en [api/README.md](api/README.md).
+
 ## Especificación y decisiones (Spec Kit)
 
 El proyecto usa [Spec Kit](https://github.com/github/spec-kit) para registrar qué se
