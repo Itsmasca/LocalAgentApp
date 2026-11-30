@@ -1,11 +1,3 @@
--- =====================================================================
--- Datos de prueba (opcional). Un técnico con dos reportes, para ver la
--- pantalla "Reportes emitidos" sin generar PDFs.
---   psql -U bitacora -d bitacora -f db/02_datos_prueba.sql
--- Para verlos en la app, copia este UUID como dispositivo en la app o
--- consulta GET /api/tecnicos/00000000-0000-4000-8000-000000000001/reportes
--- =====================================================================
-
 INSERT INTO tecnicos (id, nombre, negocio, telefono)
 VALUES ('00000000-0000-4000-8000-000000000001',
         'Técnico de prueba', 'Clima Mérida', '999 000 0000')

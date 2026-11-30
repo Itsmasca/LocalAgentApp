@@ -3,7 +3,6 @@ import { Pool, PoolClient } from 'pg';
 import { POOL } from '../db/db.module';
 import { RegistrarReporteDto } from './dto/registrar-reporte.dto';
 
-/** Fila de `reportes` tal como la devuelve la API (contracts/api.md). */
 export interface ReporteFila {
   codigo: string;
   folio: string;
@@ -34,18 +33,10 @@ const COLUMNAS = `
   latitud, longitud, proxima_visita AS "proximaVisita",
   garantia_dias AS "garantiaDias", registrado_en AS "registradoEn"`;
 
-/**
- * Capa de datos: SQL parametrizado contra el esquema de db/01_esquema.sql
- * (D-039). Ninguna regla de negocio vive aquí.
- */
 @Injectable()
 export class ReportesRepository {
   constructor(@Inject(POOL) private readonly pool: Pool) {}
 
-  /**
-   * Inserta técnico (o actualiza sus datos) y reporte en una sola transacción.
-   * Devuelve `nuevo: false` si el código ya estaba registrado (RN-13).
-   */
   async registrar(
     dto: RegistrarReporteDto,
   ): Promise<{ registradoEn: string; nuevo: boolean }> {
@@ -54,7 +45,6 @@ export class ReportesRepository {
       await cliente.query('BEGIN');
       const r = dto.responsable;
       if (r) {
-        // Con datos del responsable: se crean o se actualizan.
         await cliente.query(
           `INSERT INTO tecnicos (id, nombre, negocio, telefono)
            VALUES ($1, $2, $3, $4)
@@ -66,8 +56,6 @@ export class ReportesRepository {
           [dto.dispositivoId, r.nombre, r.negocio ?? null, r.telefono ?? null],
         );
       } else {
-        // Sin ellos (el técnico los omitió en este reporte): no se borran
-        // los que ya hubiera; solo se asegura que el técnico exista.
         await cliente.query(
           'INSERT INTO tecnicos (id) VALUES ($1) ON CONFLICT (id) DO NOTHING',
           [dto.dispositivoId],
@@ -117,7 +105,6 @@ export class ReportesRepository {
     }
   }
 
-  /** Reportes de un dispositivo, del más reciente al más antiguo (FR-007). */
   async listarPorTecnico(tecnicoId: string): Promise<ReporteFila[]> {
     const r = await this.pool.query<ReporteFila>(
       `SELECT ${COLUMNAS} FROM reportes
@@ -128,7 +115,6 @@ export class ReportesRepository {
     return r.rows;
   }
 
-  /** Verificación pública: sin coordenadas ni teléfono (RN-14). */
   async buscarParaVerificar(codigo: string): Promise<VerificacionFila | null> {
     const r = await this.pool.query<VerificacionFila>(
       `SELECT r.codigo, r.folio, r.emitido_en AS "emitidoEn", r.lugar,

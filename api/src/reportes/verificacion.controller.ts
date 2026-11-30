@@ -7,17 +7,12 @@ const escapar = (s: string) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
 
-/** dd/mm/aaaa hh:mm a partir de "AAAA-MM-DDThh:mm…". */
 const fecha = (iso: string) => {
   const [d, h = ''] = String(iso).split('T');
   const [a, m, dia] = d.split('-');
   return `${dia}/${m}/${a} ${h.slice(0, 5)}`.trim();
 };
 
-/**
- * Página que abre el cliente en el navegador para comprobar un reporte
- * (US4). Misma regla que el JSON: sin coordenadas (RN-14).
- */
 @Controller('verificar')
 export class VerificacionController {
   constructor(private readonly servicio: ReportesService) {}

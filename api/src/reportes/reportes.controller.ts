@@ -13,12 +13,10 @@ import type { Response } from 'express';
 import { RegistrarReporteDto } from './dto/registrar-reporte.dto';
 import { ReportesService } from './reportes.service';
 
-/** Endpoints JSON que consume la app (contracts/api.md). */
 @Controller('api')
 export class ReportesController {
   constructor(private readonly servicio: ReportesService) {}
 
-  /** 201 si es nuevo, 200 si el código ya existía (idempotente, RN-13). */
   @Post('reportes')
   async registrar(
     @Body() dto: RegistrarReporteDto,
